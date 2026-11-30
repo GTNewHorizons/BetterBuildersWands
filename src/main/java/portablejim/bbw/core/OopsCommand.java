@@ -15,10 +15,9 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 import cpw.mods.fml.common.registry.GameRegistry;
-import gcewing.architecture.common.tile.TileArchitecture;
-import gcewing.architecture.common.tile.TileShape;
 import portablejim.bbw.BetterBuildersWandsMod;
 import portablejim.bbw.basics.Point3d;
+import portablejim.bbw.compat.architecturecraft.ArchitectureCraftCustomMapping;
 import portablejim.bbw.core.items.IWandItem;
 
 /**
@@ -53,14 +52,10 @@ public class OopsCommand extends CommandBase {
                                 bbwCompound.getString("lastBlock"));
                         int damageValue = bbwCompound.getInteger("lastDamage");
                         ItemStack itemStack;
-                        if (lastBlock.modId.equals("ArchitectureCraft")) {
-                            NBTTagCompound tileTag = bbwCompound.getCompoundTag("lastTile");
-                            TileEntity aTileEntity = TileEntity.createAndLoadEntity(tileTag);
-                            TileShape shapeTile = ((TileShape) aTileEntity);
-                            itemStack = TileArchitecture.blockStackWithTileEntity(
-                                    GameRegistry.findBlock(lastBlock.modId, lastBlock.name),
-                                    1,
-                                    shapeTile);
+                        if (lastBlock.modId.equals("ArchitectureCraft") && bbwCompound.hasKey("lastTile")) {
+                            itemStack = ArchitectureCraftCustomMapping.getItemStackFromTile(
+                                    TileEntity.createAndLoadEntity(bbwCompound.getCompoundTag("lastTile")),
+                                    lastBlock);
                         } else {
                             itemStack = GameRegistry.findItemStack(lastBlock.modId, lastBlock.name, 1);
                         }
@@ -119,6 +114,9 @@ public class OopsCommand extends CommandBase {
         bbwCompound.removeTag("lastBlock");
         bbwCompound.removeTag("lastDamage");
         bbwCompound.removeTag("lastPerBlock");
+        if (bbwCompound.hasKey("lastTile")) {
+            bbwCompound.removeTag("lastTile");
+        }
     }
 
     @Override
