@@ -12,18 +12,18 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.common.Loader;
-import gcewing.architecture.common.tile.TileShape;
+import cpw.mods.fml.common.registry.GameRegistry;
 import portablejim.bbw.BetterBuildersWandsMod;
 import portablejim.bbw.basics.EnumFluidLock;
 import portablejim.bbw.basics.EnumLock;
 import portablejim.bbw.basics.Point3d;
+import portablejim.bbw.compat.architecturecraft.ArchitectureCraftCustomMapping;
 import portablejim.bbw.compat.ztones.Ztones;
 import portablejim.bbw.core.WandWorker;
 import portablejim.bbw.core.conversion.CustomMapping;
@@ -128,11 +128,9 @@ public abstract class ItemBasicWand extends Item implements IWandItem {
                     }
                     bbwCompound.setIntArray("lastPlaced", placedIntArray);
                     String blockString = Item.itemRegistry.getNameForObject(sourceItems.getItem());
-                    if (blockString.contains("ArchitectureCraft")) {
-                        NBTTagCompound tileCompound = new NBTTagCompound();
-                        TileEntity aTileEntity = world.getTileEntity(x, y, z);
-                        ((TileShape) aTileEntity).writeToNBT(tileCompound);
-                        bbwCompound.setTag("lastTile", tileCompound);
+                    GameRegistry.UniqueIdentifier lastBlock = new GameRegistry.UniqueIdentifier(blockString);
+                    if (lastBlock.modId.equals("ArchitectureCraft")) {
+                        ArchitectureCraftCustomMapping.writeTileToNBT(bbwCompound, world.getTileEntity(x, y, z));
                     }
                     bbwCompound.setString("lastBlock", blockString);
                     bbwCompound.setInteger("lastDamage", sourceItems.getItemDamage());
