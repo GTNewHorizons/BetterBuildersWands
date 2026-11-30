@@ -3,9 +3,11 @@ package portablejim.bbw.compat.architecturecraft;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 
 import cpw.mods.fml.common.registry.GameRegistry;
+import gcewing.architecture.common.tile.TileArchitecture;
 import gcewing.architecture.common.tile.TileShape;
 import portablejim.bbw.BetterBuildersWandsMod;
 import portablejim.bbw.basics.Point3d;
@@ -40,5 +42,21 @@ public class ArchitectureCraftCustomMapping extends CustomMapping {
             BetterBuildersWandsMod.instance.mappingManager
                     .setMapping(new ArchitectureCraftCustomMapping(GLOWING_SHAPE_BLOCK, 15));
         }
+    }
+
+    public static void writeTileToNBT(NBTTagCompound tagCompound, TileEntity tile) {
+        if (tile instanceof TileShape) {
+            NBTTagCompound tileCompound = new NBTTagCompound();
+            ((TileShape) tile).writeToNBT(tileCompound);
+            tagCompound.setTag("lastTile", tileCompound);
+        }
+
+    }
+
+    public static ItemStack getItemStackFromTile(TileEntity aTileEntity, GameRegistry.UniqueIdentifier lastBlock) {
+        TileShape shapeTile = ((TileShape) aTileEntity);
+        return TileArchitecture
+                .blockStackWithTileEntity(GameRegistry.findBlock(lastBlock.modId, lastBlock.name), 1, shapeTile);
+
     }
 }
