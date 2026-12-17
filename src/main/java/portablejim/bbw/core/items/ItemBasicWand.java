@@ -18,10 +18,12 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.registry.GameRegistry;
 import portablejim.bbw.BetterBuildersWandsMod;
 import portablejim.bbw.basics.EnumFluidLock;
 import portablejim.bbw.basics.EnumLock;
 import portablejim.bbw.basics.Point3d;
+import portablejim.bbw.compat.architecturecraft.ArchitectureCraftCustomMapping;
 import portablejim.bbw.compat.ztones.Ztones;
 import portablejim.bbw.core.WandWorker;
 import portablejim.bbw.core.conversion.CustomMapping;
@@ -125,7 +127,12 @@ public abstract class ItemBasicWand extends Item implements IWandItem {
                         bbwCompound.setShort("fluidmask", (short) this.getDefaultFluidMode().mask);
                     }
                     bbwCompound.setIntArray("lastPlaced", placedIntArray);
-                    bbwCompound.setString("lastBlock", Item.itemRegistry.getNameForObject(sourceItems.getItem()));
+                    String blockString = Item.itemRegistry.getNameForObject(sourceItems.getItem());
+                    GameRegistry.UniqueIdentifier lastBlock = new GameRegistry.UniqueIdentifier(blockString);
+                    if (lastBlock.modId.equals("ArchitectureCraft")) {
+                        ArchitectureCraftCustomMapping.writeTileToNBT(bbwCompound, world.getTileEntity(x, y, z));
+                    }
+                    bbwCompound.setString("lastBlock", blockString);
                     bbwCompound.setInteger("lastDamage", sourceItems.getItemDamage());
                     bbwCompound.setInteger("lastPerBlock", sourceItems.stackSize);
                     itemstack.setTagInfo("bbw", bbwCompound);
