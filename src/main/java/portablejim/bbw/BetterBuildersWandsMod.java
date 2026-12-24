@@ -124,13 +124,6 @@ public class BetterBuildersWandsMod {
 
         blockCache = new StackedBlockManager();
         mappingManager = new CustomMappingManager();
-
-        mappingManager.loadConfig(configValues.OVERRIDES_RECIPES);
-        /*
-         * mappingManager.setMapping(new CustomMapping(Blocks.lapis_ore, 0, new ItemStack(Blocks.lapis_ore, 1, 4),
-         * Blocks.lapis_ore, 0)); mappingManager.setMapping(new CustomMapping(Blocks.lit_redstone_ore, 0, new
-         * ItemStack(Blocks.redstone_ore, 1, 0), Blocks.lit_redstone_ore, 0));
-         */
     }
 
     private ItemStack newWand(int damage) {
@@ -139,6 +132,8 @@ public class BetterBuildersWandsMod {
 
     @EventHandler
     public void init(FMLInitializationEvent event) {
+        // Resolve forced blocks after all mods have registered their blocks and items in preInit.
+        mappingManager.loadConfig(configValues.OVERRIDES_RECIPES);
         proxy.RegisterEvents();
 
         if (configValues.ENABLE_STONE_WAND) GameRegistry.addRecipe(
