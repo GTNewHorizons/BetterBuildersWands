@@ -51,6 +51,7 @@ public class WandWorker {
         int meta = world.getMetadata(blockPos);
 
         boolean usedBackhand = false;
+        NBTTagCompound tag = null;
 
         if (Loader.isModLoaded("backhand")) {
             ItemStack itemStack = getProperItemStackBackhand(player);
@@ -60,6 +61,7 @@ public class WandWorker {
                 if (offhandBlock != null && offhandBlock != Blocks.air) {
                     block = offhandBlock;
                     meta = itemStack.getItemDamage();
+                    tag = itemStack.getTagCompound();
                     usedBackhand = true;
                 }
             }
@@ -75,6 +77,7 @@ public class WandWorker {
         String blockString = String.format("%s/%s", Block.blockRegistry.getNameForObject(block), meta);
         if (!BetterBuildersWandsMod.instance.configValues.HARD_BLACKLIST_SET.contains(blockString)) {
             ItemStack exactItemstack = new ItemStack(block, 1, meta);
+            exactItemstack.setTagCompound(tag);
             if (Item.getItemFromBlock(block) != null && player.countItems(exactItemstack, false) > 0) {
                 return exactItemstack;
             }
@@ -289,10 +292,12 @@ public class WandWorker {
         ArrayList<Point3d> placedBlocks = new ArrayList<>();
 
         ItemStack needItem = sourceItems.copy();
+        boolean usedBackhand = false;
         if (Loader.isModLoaded("backhand")) {
             ItemStack backhandItem = WandWorker.getProperItemStackBackhand(playerShim);
             if (backhandItem != null && backhandItem.getItem() instanceof ItemBlock) {
                 needItem = backhandItem.copy();
+                usedBackhand = true;
             }
         }
 
@@ -329,7 +334,8 @@ public class WandWorker {
 
             if (success) {
                 placedBlocks.add(blockPos);
-                if (isNBTSensitive) {
+                // The offhand block brings its own data
+                if (isNBTSensitive && !usedBackhand) {
                     TileEntity sourceTile = world.getTile(originalBlock);
                     TileEntity destTile = world.getTile(blockPos);
                     if (sourceTile != null && destTile != null) {
