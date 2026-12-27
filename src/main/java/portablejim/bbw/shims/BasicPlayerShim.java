@@ -62,6 +62,20 @@ public class BasicPlayerShim implements IPlayerShim {
         return stack.getHasSubtypes() ? stack.getItemDamage() : 0;
     }
 
+    /** Renamed blocks still count as plain. */
+    private static boolean isPlain(ItemStack stack) {
+        if (!stack.hasTagCompound()) return true;
+        NBTTagCompound tag = stack.getTagCompound();
+        int harmless = (tag.hasKey("display") ? 1 : 0) + (tag.hasKey("RepairCost") ? 1 : 0);
+        return tag.func_150296_c().size() == harmless;
+    }
+
+    private static boolean isUsable(ItemStack needed, ItemStack stack, boolean isNBTSensitive) {
+        if (!needed.isItemEqual(stack)) return false;
+        if (!isNBTSensitive && isPlain(needed)) return isPlain(stack);
+        return ItemStack.areItemStackTagsEqual(needed, stack);
+    }
+
     private static boolean areProvidersEnabled() {
         try {
             boolean disable = new Object() instanceof IBlockProvider;
@@ -89,16 +103,16 @@ public class BasicPlayerShim implements IPlayerShim {
         int meta = getBlockMeta(itemStack);
 
         for (ItemStack inventoryStack : player.inventory.mainInventory) {
-            if (inventoryStack != null && itemStack.isItemEqual(inventoryStack)
-                    && (!isNBTSensitive || ItemStack.areItemStackTagsEqual(itemStack, inventoryStack))) {
+            if (inventoryStack != null && isUsable(itemStack, inventoryStack, isNBTSensitive)) {
                 total += Math.max(0, inventoryStack.stackSize);
-            } else
-                if (providersEnabled && inventoryStack != null && inventoryStack.getItem() instanceof IBlockProvider) {
-                    IBlockProvider prov = (IBlockProvider) inventoryStack.getItem();
-                    int provCount = prov.getBlockCount(player, itemStack, inventoryStack, block, meta);
-                    if (provCount == -1) return Integer.MAX_VALUE;
-                    total += provCount;
-                }
+            } else if (providersEnabled && isPlain(itemStack)
+                    && inventoryStack != null
+                    && inventoryStack.getItem() instanceof IBlockProvider) {
+                        IBlockProvider prov = (IBlockProvider) inventoryStack.getItem();
+                        int provCount = prov.getBlockCount(player, itemStack, inventoryStack, block, meta);
+                        if (provCount == -1) return Integer.MAX_VALUE;
+                        total += provCount;
+                    }
         }
 
         if (aeEnabled) {
@@ -138,8 +152,7 @@ public class BasicPlayerShim implements IPlayerShim {
         for (int i : this.slotPriority) {
             ItemStack inventoryStack = player.inventory.mainInventory[i];
             final int need = needUse - toUse;
-            if (inventoryStack != null && itemStack.isItemEqual(inventoryStack)
-                    && (!isNBTSensitive || ItemStack.areItemStackTagsEqual(itemStack, inventoryStack))) {
+            if (inventoryStack != null && isUsable(itemStack, inventoryStack, isNBTSensitive)) {
                 if (inventoryStack.stackSize < need) {
                     toUse += inventoryStack.stackSize;
                     inventoryStack.stackSize = 0;
@@ -155,7 +168,10 @@ public class BasicPlayerShim implements IPlayerShim {
                     return needUse;
                 }
             } else {
-                if (providersEnabled && inventoryStack != null && inventoryStack.getItem() instanceof IBlockProvider) {
+                // Providers only hand out plain blocks
+                if (providersEnabled && isPlain(itemStack)
+                        && inventoryStack != null
+                        && inventoryStack.getItem() instanceof IBlockProvider) {
                     providers.add(inventoryStack);
                 }
             }
@@ -170,7 +186,7 @@ public class BasicPlayerShim implements IPlayerShim {
                 assert prov != null;
                 final int available = prov.getBlockCount(player, itemStack, provStack, block, meta);
                 if (available != 0) {
-                    while (prov.provideBlock(player, itemStack, provStack, block, meta, true) && needUse > toUse) {
+                    while (needUse > toUse && prov.provideBlock(player, itemStack, provStack, block, meta, true)) {
                         ++toUse;
                     }
                     player.inventoryContainer.detectAndSendChanges();
